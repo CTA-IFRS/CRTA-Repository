@@ -1,4 +1,4 @@
-@extends('errors::illustrated-layout')
+@extends('errors::minimal')
 
 @section('code', '404 😭')
 

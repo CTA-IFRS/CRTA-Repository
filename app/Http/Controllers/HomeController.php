@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 // include composer autoload
-require '../vendor/autoload.php';
+//require '../vendor/autoload.php';
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -86,7 +86,7 @@ class HomeController extends Controller
     {
         $recursosTA = RecursoTA::all();
         return view('administrarRecursosTA', ['recursosTA' => $recursosTA]);
-    } 
+    }
 
     /**
      * Encaminha para a página onde todos as tags cadastradas, aprovadas ou não,
@@ -120,7 +120,7 @@ class HomeController extends Controller
     /**
      * Torna indisponível para futuros cadastros a tag com o id passado por parâmetro
      * Após, encaminha para a página onde todos as tags cadastradas, aprovadas ou não,
-     * 
+     *
      * @return \Illuminate\Contracts\Support\Renderable
      */
     public function omitirPublicacaoTag($idTag)
@@ -135,7 +135,7 @@ class HomeController extends Controller
 
     /**
      * Exibe o form para edição da tag passada por parâmetro
-     * 
+     *
      * @return \Illuminate\Contracts\Support\Renderable
      */
     public function editarTag($idTag)
@@ -157,13 +157,13 @@ class HomeController extends Controller
     /**
      * Processa o form de edição de tag e persiste a alteração
      * no banco de dados.
-     * 
+     *
      * @return \Illuminate\Contracts\Support\Renderable
      */
     public function salvaEdicaoTag(Request $request)
     {
         $tagAlvo = Tag::findOrFail($request->idTag);
-        
+
         $regras = [
          'nomeTag' => 'required|max:255|unique:App\Tag,nome,' . $tagAlvo->id,
         ];
@@ -182,7 +182,7 @@ class HomeController extends Controller
         }
 
         $tagAlvo->nome = $request->nomeTag;
-        $tagAlvo->publicacao_autorizada = $tagAlvo->publicacao_autorizada; 
+        $tagAlvo->publicacao_autorizada = $tagAlvo->publicacao_autorizada;
         $tagAlvo->save();
 
         //$tags = Tag::all();
@@ -192,7 +192,7 @@ class HomeController extends Controller
 
     /**
      * Exibe os dados do recurso a ser avaliado
-     * 
+     *
      * @return \Illuminate\Contracts\Support\Renderable
      */
     public function revisarRecursoTA($idRecursoTA)
@@ -213,7 +213,7 @@ class HomeController extends Controller
 
     /**
      * Exibe o formulário para o administrador cadastrar um recurso TA
-     * 
+     *
      * @return \Illuminate\Contracts\Support\Renderable
      */
     public function adicionarRecursoTA()
@@ -224,11 +224,11 @@ class HomeController extends Controller
         $tagsDoSistema = Tag::where('publicacao_autorizada', true)->pluck('nome');
 
         return view('adicionarRecursoTA',['tagsDoSistema' =>$tagsDoSistema]);
-    }  
+    }
 
     /**
      * Autoriza a publicação do recurso no RETACE
-     * 
+     *
      * @return \Illuminate\Contracts\Support\Renderable
      */
     public function autorizarPublicacaoRecursoTA($idRecursoTA)
@@ -242,7 +242,7 @@ class HomeController extends Controller
 
     /**
      * Oculta o recurso TA para que não seja listado pelo sistema
-     * 
+     *
      * @return \Illuminate\Contracts\Support\Renderable
      */
     public function omitirRecursoTA($idRecursoTA)
@@ -285,7 +285,7 @@ class HomeController extends Controller
 
         Foto::destroy($idFoto);
 
-        return response()->json("Foto removida com sucesso",200);    
+        return response()->json("Foto removida com sucesso",200);
     }
 
 
@@ -295,7 +295,7 @@ class HomeController extends Controller
      * @return \Illuminate\Contracts\Support\Renderable
      */
     public function editarRecursoTA(Request $request, $idRecursoTA)
-    {   
+    {
         $regras = [
          'titulo' => 'required|max:255',
          'slug' => 'required|max:255|regex:/^[a-z0-9\-]+$/|unique:App\RecursoTA,slug,' . $idRecursoTA,
@@ -374,7 +374,7 @@ class HomeController extends Controller
     if (request('enviar') === 'publicar') {
         $recursoTA->publicacao_autorizada = true;
     }
-    
+
     $recursoTA->contato_nome = request('contato_nome');
     $recursoTA->contato_email = request('contato_email');
     $recursoTA->contato_telefone = preg_replace('/\D/', '', request('contato_telefone'));
@@ -415,15 +415,15 @@ class HomeController extends Controller
 
     if(count($idsVideos)!=0){
         Video::destroy($idsVideos);
-    } 
+    }
 
     /*Processa os vídeos recebidos pelo form*/
-    if(!empty(request('videos'))){             
+    if(!empty(request('videos'))){
         $videoUrls = array();
         foreach (request('videos') as $video) {
             $novoVideo = new Video();
             $novoVideo->url = $video['url'];
-            array_push($videoUrls,$novoVideo);           
+            array_push($videoUrls,$novoVideo);
         }
         $recursoTA->videos()->saveMany($videoUrls);
     }
@@ -442,7 +442,7 @@ class HomeController extends Controller
 
     $caminhoArquivoFotoDestaque = null;
 
-    /* Processa as novas fotos recebidas do Form. Fotos antigas já estão salvas e 
+    /* Processa as novas fotos recebidas do Form. Fotos antigas já estão salvas e
      * aquelas deletadas são processadas assincronamente (ao apertar o botão lixeira) antes do envio do form
      */
     if($request->hasFile('fotos')){
@@ -515,7 +515,7 @@ class HomeController extends Controller
         Arquivo::destroy($idsArquivos);
     }
 
-    /* Processa os arquivos recebidos pelo form */ 
+    /* Processa os arquivos recebidos pelo form */
     if(!empty(request('arquivos'))){
         $arquivoUrls = array();
         foreach (request('arquivos') as $arquivo) {
@@ -541,9 +541,9 @@ class HomeController extends Controller
 
     if(count($idsManuais)!=0){
         Manual::destroy($idsManuais);
-    }    
+    }
 
-    /* Processa os manuais recebidos pelo form */ 
+    /* Processa os manuais recebidos pelo form */
     if(!empty(request('manuais'))){
         $manualUrls = array();
         foreach (request('manuais') as $manual) {
@@ -582,7 +582,7 @@ class HomeController extends Controller
 
         if(count($idsManuais)!=0){
             Manual::destroy($idsManuais);
-        } 
+        }
 
         $arquivosRecursoTA = $recursoAlvo->arquivos;
         $idsArquivos = Array();
@@ -592,7 +592,7 @@ class HomeController extends Controller
 
         if(count($idsArquivos)!=0){
          Arquivo::destroy($idsArquivos);
-     } 
+     }
 
      $videosRecursoTA = $recursoAlvo->videos;
      $idsVideos = Array();
@@ -602,7 +602,7 @@ class HomeController extends Controller
 
     if(count($idsVideos)!=0){
         Video::destroy($idsVideos);
-    } 
+    }
 
     $fotosRecursoTA = $recursoAlvo->fotos;
     $idsFotos = Array();
@@ -633,7 +633,7 @@ class HomeController extends Controller
 
     if(count($idsFotos)!=0){
         Foto::destroy($idsFotos);
-    } 
+    }
 
     DB::table('recurso_ta_tag')->where('recurso_ta_id','=',$idRecursoTA)->delete();
 
@@ -773,12 +773,12 @@ class HomeController extends Controller
     }
     $recursoTA->tags()->attach($arrayIdsTags);
 
-    if(!empty(request('videos'))){             
+    if(!empty(request('videos'))){
         $videoUrls = array();
         foreach (request('videos') as $video) {
             $novoVideo = new Video();
             $novoVideo->url = $video['url'];
-            array_push($videoUrls,$novoVideo);           
+            array_push($videoUrls,$novoVideo);
         }
         $recursoTA->videos()->saveMany($videoUrls);
     }
@@ -788,57 +788,57 @@ class HomeController extends Controller
         $textosAlternativos = request('textosAlternativos');
         $fotosCarregadas = $request->file('fotos');
         $fotos = array();
-        
+
         foreach ($fotosCarregadas as $key => $foto) {
           //Torna o nome aleatorio para evitar colisão, evitar possibilidade de bugs futuros
           $novoNomeFoto = time().'_'.$foto->getClientOriginalName();
-    
+
           // Gera uma imagem com fundo transparente
           // Se for necessário uma cor no background, informe no terceiro parâmetro (e.g: '#000000')
           $fotoRedimensionada = Image::canvas(800, 600);
-          
+
           $fotoEmProcessamento  = Image::make($foto)->resize(800, 600, function($constraint) {
             $constraint->aspectRatio();
           })->encode('jpg');
-          
+
           $fotoRedimensionada->insert($fotoEmProcessamento, 'center');
           $fotoEmProcessamento->destroy();
-    
+
           if (!Storage::disk('public')->has('uploads')) {
             Storage::disk('public')->makeDirectory('uploads', 0775, true, true);
           }
           $fotoRedimensionada->save(storage_path('app/public/uploads/').$novoNomeFoto);
           $fotoRedimensionada->destroy();
-    
+
           //Processa a imagem para criar a thumbnail
           $thumbnailFoto = Image::make($foto);
-    
+
           $larguraMaximaThumbail = 400; //px_close(pxdoc)
           $alturaMaximaThumbnail = 300; //px
-    
+
           $thumbnailFoto->resize($larguraMaximaThumbail, $alturaMaximaThumbnail, function ($constraint) {
             $constraint->aspectRatio();
           });
-          
+
           if (!Storage::disk('public')->has('thumbnails')) {
             Storage::disk('public')->makeDirectory('thumbnails', 0775, true, true);
-          } 
+          }
           //Salva a thumbnail criada a partir da imagem do upload
           $thumbnailFoto->save(storage_path('app/public/thumbnails/').$novoNomeFoto,100);
           $thumbnailFoto->destroy();
-    
+
           //Instancia uma Foto para adicionar ao array de fotos do RecursoTA
           $novaFoto = new Foto();
           $novaFoto->caminho_arquivo= 'uploads/'.$novoNomeFoto;
           $novaFoto->caminho_thumbnail= 'thumbnails/'.$novoNomeFoto;
-    
+
           $novaFoto->texto_alternativo = $textosAlternativos['nova-'.$key]['textoAlternativo'];
           if(preg_match("/nova-".$key."/",request('fotoDestaque'))){
             $novaFoto->destaque = true;
           }else{
             $novaFoto->destaque = false;
           }
-    
+
           array_push($fotos,$novaFoto);
         }
         $recursoTA->fotos()->saveMany($fotos);
@@ -927,7 +927,7 @@ class HomeController extends Controller
         $pagina->save();
 
         return response()->json("Edição publicada com sucesso!", 200);
-    } 
+    }
 
     /**
      * Processo o formulário de edição de conteúdo da página 'Aprender'
@@ -937,7 +937,7 @@ class HomeController extends Controller
     public function salvarEdicaoPaginaAprender(Request $request)
     {
         return $this->salvarEdicaoPagina($request, Pagina::where('nome', 'LIKE', 'Aprender')->first());
-    } 
+    }
 
 /**
      * Processo o formulário de edição de conteúdo da página 'Sobre'
@@ -946,8 +946,8 @@ class HomeController extends Controller
      */
     public function salvarEdicaoPaginaSobre(Request $request)
     {
-        return $this->salvarEdicaoPagina($request, Pagina::where('nome', 'LIKE', 'Sobre')->first());    
-    } 
+        return $this->salvarEdicaoPagina($request, Pagina::where('nome', 'LIKE', 'Sobre')->first());
+    }
 
     /**
      * Encaminha para a página onde todos os usuários cadastrados
@@ -959,7 +959,7 @@ class HomeController extends Controller
     {
         if(!Gate::allows('manage-users')) return redirect('home');
         $usuarios = User::all();
-        return view('administrarUsuarios', ['usuarios' => $usuarios, 
+        return view('administrarUsuarios', ['usuarios' => $usuarios,
                     'usuarioAtualId' => Auth::user()->id]);
     }
 
@@ -987,7 +987,7 @@ class HomeController extends Controller
 
         $regras = [ 'name' => ['required', 'string', 'max:255'],
                     'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
-                ]; 
+                ];
 
         $mensagens = [  'name.required' => 'É preciso informar o nome do usuário',
                         'name.max' => 'O nome deve ter até 255 caracteres',
@@ -1016,7 +1016,7 @@ class HomeController extends Controller
         try {
             $this->enviaEmailNovoUsuario($novoUsuario,$senhaGerada);
         } catch (\Exception $e) {
-            return response()->json("Usuário cadastrado, mas não foi possível enviar o e-mail de boas vindas", 422);    
+            return response()->json("Usuário cadastrado, mas não foi possível enviar o e-mail de boas vindas", 422);
         }
 
         return response()->json("Usuário cadastrado com sucesso. Deseja adicionar outro ou retornar à administração de usuários?");
@@ -1034,7 +1034,7 @@ class HomeController extends Controller
             $message->to($to_email, $to_name)
             ->subject('Cadastro efetuado no RETACE');
             $message->from('cta@ifrs.edu.br','RETACE');
-        }); 
+        });
 
         return 'Mensagem de cadastro enviada com sucesso';
 
@@ -1064,7 +1064,7 @@ class HomeController extends Controller
 
         $regras = [ 'name' => ['required', 'string', 'max:255'],
                     'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email,'. $idUsuario.',id'],
-                ]; 
+                ];
 
         $mensagens = [  'name.required' => 'É preciso informar o nome do usuário',
                         'name.max' => 'O nome deve ter até 255 caracteres',
@@ -1093,7 +1093,7 @@ class HomeController extends Controller
         $usuarioEditado->name = $request->name;
         $oldEmail = $usuarioEditado->email;
         $usuarioEditado->email = $request->email;
-    
+
         if ($request->password !== null) {
             $usuarioEditado->password = Hash::make($request->password);
         }
@@ -1104,10 +1104,10 @@ class HomeController extends Controller
             try {
                 $this->enviaEmailAlteracaoConta($oldEmail,$usuarioEditado);
             } catch (\Exception $e) {
-                return response()->json("Usuário atualizado, mas não foi possível enviar e-mail informativo", 422);        
+                return response()->json("Usuário atualizado, mas não foi possível enviar e-mail informativo", 422);
             }
         }
-        
+
         return response()->json("Usuário editado com sucesso!");
     }
 
@@ -1130,7 +1130,7 @@ class HomeController extends Controller
             $message->to($emailNovo, $to_name)
             ->subject('E-mail de acesso ao RETACE alterado');
             $message->from('cta@ifrs.edu.br','RETACE');
-        });  
+        });
 
         return 'Mensagem de alteração de e-mail enviada com sucesso';
 
@@ -1164,7 +1164,7 @@ class HomeController extends Controller
             $message->to($to_email, $to_name)
             ->subject('Recuperação de senha de conta');
             $message->from('cta@ifrs.edu.br','RETACE');
-        }); 
+        });
 
         return 'Mensagem com nova senha enviada com sucesso';
 
@@ -1180,10 +1180,10 @@ class HomeController extends Controller
         try {
             $this->enviaEmailExclusaoConta($usuario);
         } catch (\Exception $e) {
-            return response()->json("Exclusão realizada mas não foi possível enviar notificação por e-mail");            
+            return response()->json("Exclusão realizada mas não foi possível enviar notificação por e-mail");
         }
 
-        return response()->json("Exclusão e envio de notificação concluídos com sucesso!");        
+        return response()->json("Exclusão e envio de notificação concluídos com sucesso!");
     }
 
     /**
@@ -1198,7 +1198,7 @@ class HomeController extends Controller
             $message->to($to_email, $to_name)
             ->subject('Conta do RETACE encerrada');
             $message->from('cta@ifrs.edu.br','RETACE');
-        }); 
+        });
 
         return 'Notificação de exclusão de conta enviada com sucesso';
 
@@ -1207,7 +1207,7 @@ class HomeController extends Controller
     public function excluirUploadContribuicao($uploadId) {
         $upload = Upload::findOrFail($uploadId);
         if ($upload) {
-            $fileFullPath = public_path($upload->arquivo);        
+            $fileFullPath = public_path($upload->arquivo);
             if ($upload->arquivo && File::exists($fileFullPath)) {
                 File::delete($fileFullPath);
             }

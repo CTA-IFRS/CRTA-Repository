@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 // include composer autoload
-require '../vendor/autoload.php';
+// require '../vendor/autoload.php';
 
 use App\User;
 use Illuminate\Http\Request;
