@@ -20,7 +20,7 @@
 		<thead>
 			<tr>
 				<th>Nome</th>
-				<th>E-mail</th>				
+				<th>E-mail</th>
 				<th>Cadastrado em</th>
 				<th>Ações</th>
 			</tr>
@@ -32,10 +32,10 @@
 			<tr>
 				<td>{{$usuario->name}}</td>
 				<td>{{$usuario->email}}</td>
-				<td>{{$usuario->created_at->translatedFormat('d M Y')}}</td>
+				<td>{{$usuario->created_at?->translatedFormat('d M Y') ?? '-'}}</td>
 				<td>
 					@if ($usuario->id != $usuarioAtualId)
-						
+
 					<a href="{{ route('editarUsuario', $usuario->id) }}" class="btnEditar btn btn-primary m-2"><b>Editar</b></a>
 						<!-- <a href="{{url('/editarUsuario/'.__($usuario->id))}}" class="btnEditar btn btn-primary m-2"><b>Editar</b></a> -->
 						<form class="formExcluirUsuario d-inline" method="post" action="{{route('excluirUsuario')}}">
@@ -46,7 +46,7 @@
 						<a href="{{route('recuperarSenha', $usuario->id)}}" class="btnResetarSenha btn btn-warning m-2">
 							<b>Enviar e-mail de recuperação de senha</b>
 						</a>
-						
+
 					@else
 						<a href="{{route('informacoesUsuario')}}" class="btnEditar btn btn-primary m-2"><b>Editar</b></a>
 						<a href="{{route('informacoesUsuario')}}" class="btn btn-warning"><b>Alterar a senha</b></a>
@@ -62,7 +62,7 @@
 			@else
 			<tr>
 				<p class="text-danger"> Não há outros usuários cadastrados na base de dados do RETACE</p>
-			</tr>			
+			</tr>
 			@endisset
 		</tbody>
 	</table>
@@ -110,7 +110,7 @@
 				dataType: 'json',
 				cache: false,
 				processData: false,
-				contentType: false, 
+				contentType: false,
 				data: formData,
 				beforeSend: function(xhr)
 				{
@@ -130,13 +130,13 @@
 		});
 		$(".btnResetarSenha").click(function(){
 			return confirm("Deseja redefinir a senha do usuário?");
-			
+
 		});
 
 		$(".btnExcluir").click(function(){
 			return confirm("Deseja excluir o usuário? Essa ação é irreversível");
 		});
-		
+
 		var table = $('#tabelaUsuarios').DataTable( {
 			language: {
 				url: "https://cdn.datatables.net/plug-ins/1.10.25/i18n/Portuguese-Brasil.json"
@@ -152,7 +152,7 @@
 				orderable: false,
 				targets:   0
 			} ],
-			order: [ 1, 'asc' ]	
+			order: [ 1, 'asc' ]
 		} );
 	} );
 </script>
