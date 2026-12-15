@@ -6,8 +6,8 @@
 require('./bootstrap');
 require('../../node_modules/suggestags');
 require('../../node_modules/bootstrap-fileinput');
-require('../../node_modules/bootstrap-fileinput/themes/fa/theme.js');
-require('../../node_modules/bootstrap-fileinput/themes/explorer-fa/theme.js');
+require('../../node_modules/bootstrap-fileinput/themes/fa4/theme.js');
+require('../../node_modules/bootstrap-fileinput/themes/explorer-fa4/theme.js');
 require('../../node_modules/bootstrap-fileinput/js/locales/pt-BR.js');
 require('../../node_modules/bootstrap-fileinput');
 

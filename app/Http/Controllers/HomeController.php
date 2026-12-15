@@ -310,6 +310,7 @@ class HomeController extends Controller
          'manuais.*.nome' => 'required',
          'manuais.*.url' => ['sometimes','regex:/^((?:https?\:\/\/|www\.)(?:[-a-z0-9]+\.)*[-a-z0-9]+.*)$/'],
          'textosAlternativos.*.textoAlternativo' => 'required',
+         //'textosAlternativos.*.*.textoAlternativo' => 'required',
          'fotos.*' => 'required|mimetypes:image/jpeg,image/png|dimensions:min_width=200,min_height=150,max_width=800,max_height=600|max:2048',
          'fotoDestaque' => 'required',
          'contato_email' => ['nullable', 'email'],
@@ -342,7 +343,9 @@ class HomeController extends Controller
         'manuais.*.url.required' => 'Informe o endereço de acesso ao manual',
         'manuais.*.url.regex' => 'O endereço de acesso ao arquivo é inválido',
         'textosAlternativos.*.textoAlternativo.required' => 'Informe o texto alternativo para a imagem',
+        'textosAlternativos.*.*.textoAlternativo.required' => 'Informe o texto alternativo para a imagem',
         'textosAlternativos.*.textoAlternativo.max' => 'O texto alternativo deve ter menos de 255 caracteres',
+        'textosAlternativos.*.*.textoAlternativo.max' => 'O texto alternativo deve ter menos de 255 caracteres',
         'fotos.*.mimetypes' => 'A foto deve ser ou jpeg, ou jpg, ou png.',
         'fotos.*.dimensions' => 'As fotos devem estar dimensionadas com a largura entre 200 e 800 pixels e a altura entre 150 e 600 pixels',
         'fotos.*.max' => 'O tamanho das fotos deve ser de no máximo 2MB',
@@ -486,8 +489,12 @@ class HomeController extends Controller
             $novaFoto->caminho_arquivo= 'uploads/'.$novoNomeFoto;
             $novaFoto->caminho_thumbnail= 'thumbnails/'.$novoNomeFoto;
 
-            $novaFoto->texto_alternativo = $textosAlternativos['nova-'.$key]['textoAlternativo'];
-            if(preg_match("/nova-".$key."/",request('fotoDestaque'))){
+            //$novaFoto->texto_alternativo = $textosAlternativos['nova-'.$key]['textoAlternativo'];
+            $fotoBFId = 'nova-' . $foto->getSize() . '_' . $foto->getClientOriginalName();
+            $novaFoto->texto_alternativo = $textosAlternativos[$fotoBFId]['textoAlternativo'];
+
+            //if(preg_match("/nova-".$key."/",request('fotoDestaque'))){
+            if(preg_match("/" . $fotoBFId . "/",request('fotoDestaque'))){
                 $novaFoto->destaque = true;
                 $caminhoArquivoFotoDestaque = $novaFoto->caminho_arquivo;
             }
@@ -716,7 +723,9 @@ class HomeController extends Controller
         'manuais.*.url.required' => 'Informe o endereço de acesso ao manual',
         'manuais.*.url.regex' => 'O endereço de acesso ao arquivo é inválido',
         'textosAlternativos.*.textoAlternativo.required' => 'Informe o texto alternativo para a imagem',
+        'textosAlternativos.*.*.textoAlternativo.required' => 'Informe o texto alternativo para a imagem',
         'textosAlternativos.*.textoAlternativo.max' => 'O texto alternativo deve ter menos de 255 caracteres',
+        'textosAlternativos.*.*.textoAlternativo.max' => 'O texto alternativo deve ter menos de 255 caracteres',
         'fotos.required' => 'Faça o upload de ao menos uma foto do recurso',
         'fotos.*.mimetypes' => 'A foto deve ser ou jpeg, ou jpg, ou png.',
         'fotos.*.dimensions' => 'As fotos devem estar dimensionadas com a largura entre 200 e 800 pixels e a altura entre 150 e 600 pixels',
@@ -832,8 +841,12 @@ class HomeController extends Controller
           $novaFoto->caminho_arquivo= 'uploads/'.$novoNomeFoto;
           $novaFoto->caminho_thumbnail= 'thumbnails/'.$novoNomeFoto;
 
-          $novaFoto->texto_alternativo = $textosAlternativos['nova-'.$key]['textoAlternativo'];
-          if(preg_match("/nova-".$key."/",request('fotoDestaque'))){
+          //$novaFoto->texto_alternativo = $textosAlternativos['nova-'.$key]['textoAlternativo'];
+          $fotoBFId = 'nova-' . $foto->getSize() . '_' . $foto->getClientOriginalName();
+          $novaFoto->texto_alternativo = $textosAlternativos[$fotoBFId]['textoAlternativo'];
+
+          //if(preg_match("/nova-".$key."/",request('fotoDestaque'))){
+          if(preg_match("/" . $fotoBFId . "/",request('fotoDestaque'))){
             $novaFoto->destaque = true;
           }else{
             $novaFoto->destaque = false;

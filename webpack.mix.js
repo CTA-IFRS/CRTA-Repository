@@ -10,9 +10,12 @@ const mix = require('laravel-mix');
  |
  */
 
+mix.disableNotifications();
+
 mix.js('resources/js/app.js', 'public/js')
     .sass('resources/sass/app.scss', 'public/css');
-mix.copyDirectory('node_modules/tinymce/langs', 'public/node_modules/tinymce/langs');
+//mix.copyDirectory('node_modules/tinymce/langs', 'public/node_modules/tinymce/langs');
+mix.copyDirectory('node_modules/tinymce-i18n/langs', 'public/node_modules/tinymce/langs');
 mix.copyDirectory('node_modules/tinymce/icons', 'public/node_modules/tinymce/icons');
 mix.copyDirectory('node_modules/tinymce/plugins', 'public/node_modules/tinymce/plugins');
 mix.copyDirectory('node_modules/tinymce/skins', 'public/node_modules/tinymce/skins');

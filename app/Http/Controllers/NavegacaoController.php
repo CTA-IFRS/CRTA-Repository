@@ -16,11 +16,11 @@ use Embed\Embed;
  */
 
 class NavegacaoController extends Controller{
-	/** 
+	/**
 	 * Exibe a tela inicial
 	 *
 	 *	@return \Illuminate\Contracts\Support\Renderable
-	 */	
+	 */
 	public function inicio(Request $request){
 		$recursosMaisAcessados = RecursoTA::where('publicacao_autorizada',true)->orderBy('visualizacoes', 'desc')->get();
 		$cincoRecursosMaisAcessados = collect($recursosMaisAcessados)->take(5);
@@ -30,14 +30,14 @@ class NavegacaoController extends Controller{
 
 		$tags = Tag::where('publicacao_autorizada', true)->get()->pluck('nome');
 
-		return view('inicio',['listagemDeMaisRelevantes' => false, 
-								'recursosMaisAcessados' => $cincoRecursosMaisAcessados, 
+		return view('inicio',['listagemDeMaisRelevantes' => false,
+								'recursosMaisAcessados' => $cincoRecursosMaisAcessados,
 								'recursosMaisRecentes' => $cincoRecursosMaisRecentes,
 								'tags' => $tags
 				    ]);
 	}
 
-	
+
 	private function sanitizarDados($texto, $removerPreposicao = false) {
 		$temp = preg_replace('/(\s+)/', ' ', strtolower(trim(str_replace(['?', '%', '_'], ['\?', '\%', '\_'], $texto))));
 		if ($removerPreposicao) {
@@ -48,9 +48,9 @@ class NavegacaoController extends Controller{
 	public function buscarPorTexto(Request $request) {
 		$texto = request('texto');
 		$filtros = request('filtros');
-		
+
 		if ($texto === null && $filtros === null) return Redirect::back();
-		
+
 		$RANK_TAG_POINTS = 70;
 		$RANK_TITULO_POINTS = 25;
 		$RANK_DESCRICAO_POINTS = 5;
@@ -101,13 +101,13 @@ class NavegacaoController extends Controller{
 										});
 									}
 								})
-								->select(['*', 
+								->select(['*',
 										  DB::raw("(CASE WHEN id IN $idsRecursosPorTagsString THEN $RANK_TAG_POINTS ELSE 0 END) AS rank_tag"),
 										  DB::raw($this->createTextCase('titulo', $termos, $RANK_TITULO_POINTS, 'rank_titulo')),
 										  DB::raw($this->createTextCase('descricao', $termos, $RANK_DESCRICAO_POINTS, 'rank_descricao'))
 										 ])
 								->orderByRaw('(rank_tag + rank_titulo + rank_descricao) DESC, id DESC');
-								
+
 
 		return view('buscaRecursoTA',['tags' => $tags,'parametro' => $texto, 'filtros' => $filtros, 'recursosTA' => $recursosPublicados->get()]);
 	}
@@ -145,14 +145,14 @@ class NavegacaoController extends Controller{
 		return preg_replace(['/\{\?\}/','/\{\?\}/','/\{\?\}/'], [$whenBlockString, $default, $knowAs], $case, 1);
 	}
 
-	/** 
+	/**
 	 * Efetua a busca por TAG e então exibe a tela com o resultado da busca
 	 *	@param $tag que servirá como parâmetro de busca
 	 *	@return \Illuminate\Contracts\Support\Renderable
-	 */	
+	 */
 	public function buscaRecursoTAPorTag(Request $request, $tag = null){
 		if ($tag === null) return Redirect::back();
-		
+
 		$tags = Tag::where('publicacao_autorizada', true)->get()->pluck('nome');
 
 		$arrayTagsInformadas = explode(",",$tag);
@@ -173,18 +173,18 @@ class NavegacaoController extends Controller{
 	}
 
 
-	/** 
+	/**
 	 * Efetua a busca por todos os recursos TA
 	 *	@return \Illuminate\Contracts\Support\Renderable
-	 */	
+	 */
 	public function buscaPorTodosRecursosTA(Request $request){
 		$recursosTA = RecursoTA::where('publicacao_autorizada',true)->get();
 		$tags = Tag::where('publicacao_autorizada', true)->get()->pluck('nome');
-		return view('buscaRecursoTA',['tags' => $tags, 'parametro' => 'Todos os recursos', 'recursosTA' => $recursosTA]);		
+		return view('buscaRecursoTA',['tags' => $tags, 'parametro' => 'Todos os recursos', 'recursosTA' => $recursosTA]);
 	}
 
-	/** 
-	 * Exibe a tela de login 
+	/**
+	 * Exibe a tela de login
 	 *
 	 *	@return \Illuminate\Contracts\Support\Renderable
 	 */
@@ -193,7 +193,7 @@ class NavegacaoController extends Controller{
 	}
 
 
-	/** 
+	/**
 	 * Exibe a tela de cadastro
 	 *
 	 *	@return \Illuminate\Contracts\Support\Renderable
@@ -203,7 +203,7 @@ class NavegacaoController extends Controller{
 		return view('auth.register');
 	}*/
 
-	/** 
+	/**
 	 * Exibe a tela do painel do administrador
 	 *
 	 *	@return \Illuminate\Contracts\Support\Renderable
@@ -212,34 +212,34 @@ class NavegacaoController extends Controller{
 		return view('painelAdministrador');
 	}
 
-	/** 
+	/**
 	 * Exibe a tela de cadastro de Tecnologia Assistiva
 	 *
 	 *	@return \Illuminate\Contracts\Support\Renderable
-	 */	
+	 */
 	public function cadastroTA(){
 		return view('cadastrarTA');
 	}
 
 	// Exibe recurso de TA pelo slug
 	public function exibeRecursoTA_slug($slug) {
-		$recursoTA = RecursoTA::where('slug', $slug)->first();
+		$recursoTA = RecursoTA::where('slug', $slug)->firstOrFail();
 		return $this->exibeRecursoTA($recursoTA);
 	}
-		
+
 	public function exibeRecursoTA_id($idRecursoTA){
 		$recursoTA = RecursoTA::findOrFail($idRecursoTA);
 		return $this->exibeRecursoTA($recursoTA);
 	}
 
-	/** 
+	/**
 	 * Exibe um Recurso de Tecnologia Assistiva em específico
 	 *
 	 *	@return \Illuminate\Contracts\Support\Renderable
 	 */
 	public function exibeRecursoTA(RecursoTA $recursoTA) {
 		if (!$recursoTA->publicacao_autorizada) abort(404);
-		
+
 		RecursoTA::where('id', $recursoTA->id)->increment('visualizacoes', 1);
 
 		//Busca por todos os recursos TAs que possuem as mesmas tags (já autorizadas)que o recurso a ser exibido
@@ -247,7 +247,7 @@ class NavegacaoController extends Controller{
 		foreach ($recursoTA->tagsAprovadas() as $tag) {
 			$recursosRelacionados = $recursosRelacionados->merge($tag->recursosTAAprovados());
 		}
-		
+
 		//Ordena os recursos obtidos pela quantidade de visualizações
 		$conjuntoOrdenado = $recursosRelacionados->unique('titulo')->sortBy('attributes.visualizacoes');
 		//Pega os primeiros 4 para exibir como recursos relacionados
@@ -264,49 +264,49 @@ class NavegacaoController extends Controller{
 		}
 
 		return view('exibeRecursoTA',
-					['recursoTA' => $recursoTA, 
+					['recursoTA' => $recursoTA,
 					'mediaAvaliacao' => $mediaAvaliacao,
 					'recursosTA' =>$quatroRelacionadosMaisVistos,
 					'informacoesVideos' => $infoTodosVideos]);
 	}
 
-	/** 
+	/**
 	 * Encaminha o navegador para a página "Aprender"
 	 *
 	 *	@return \Illuminate\Contracts\Support\Renderable
-	 */	
+	 */
 	public function exibePaginaAprender(){
 
 		$conteudoPagina = Pagina::where('nome','Aprender')->firstOrFail();
 		return view('aprender', ['conteudoPagina' => $conteudoPagina]);
-	}			
+	}
 
 
-	/** 
+	/**
 	 * Encaminha o navegador para a página "Sobre"
 	 *
 	 *	@return \Illuminate\Contracts\Support\Renderable
-	 */	
+	 */
 	public function exibePaginaSobre(){
 
 		$conteudoPagina = Pagina::where('nome','Sobre')->firstOrFail();
 		return view('sobre', ['conteudoPagina' => $conteudoPagina]);
 	}
 
-	/** 
+	/**
 	 * Encaminha o usuário para a página "Acessibilidade"
 	 *
 	 *	@return \Illuminate\Contracts\Support\Renderable
-	 */	
+	 */
 	public function exibePaginaAcessibilidade() {
 		return view('acessibilidade');
 	}
 
-	/** 
+	/**
 	 * Encaminha o usuário para a página "Mapa do Site"
 	 *
 	 *	@return \Illuminate\Contracts\Support\Renderable
-	 */	
+	 */
 	public function exibePaginaMapaDoSite() {
 		return view('mapaDoSite');
 	}

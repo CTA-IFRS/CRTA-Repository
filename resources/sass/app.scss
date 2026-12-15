@@ -6,13 +6,14 @@
 
 // Bootstrap
 @import '~bootstrap/scss/bootstrap';
+@import '~bootstrap-icons/font/bootstrap-icons.css';
 
 //suggestags
 @import '../../node_modules/suggestags/css/amsify.suggestags.css';
 
 //Bootstrap-fileinput
 @import '../../node_modules/bootstrap-fileinput/scss/fileinput';
-@import '../../node_modules/bootstrap-fileinput/themes/explorer-fa/theme.css';
+@import '../../node_modules/bootstrap-fileinput/themes/explorer-fa4/theme.css';
 
 //LightGallery
 @import '../../node_modules/lightgallery/src/sass/lightgallery.scss';
