@@ -18,9 +18,10 @@ var form = $('#formCadastroRecursoTA').length ? $('#formCadastroRecursoTA') : $(
 // ============================================================================
 // 1. Krajee Bootstrap FileInput Setup
 // ============================================================================
-var fotoDestaque = "";
 let arquivosSelecionados = [];
 let ignorarProximoChange = false;
+let estadoInputsPorArquivo = {};
+let framesAnteriores = [];
 
 $("<style>")
     .prop("type", "text/css")
@@ -29,6 +30,71 @@ $("<style>")
         .file-preview-frame:not(.file-preview-initial) .kv-file-remove { display: none !important; }
     `)
     .appendTo("head");
+
+function gerarChaveArquivo(file) {
+    return file.name + "::" + file.size + "::" + file.lastModified;
+}
+
+function capturarEstadoEFramesAnteriores() {
+    const $container = $("#fotos").closest(".file-input");
+    const $novasLinhas = $container.find(".file-preview-thumbnails > .file-preview-frame:not(.file-preview-initial)");
+
+    framesAnteriores = [];
+
+    $novasLinhas.each(function (idx) {
+        const file = arquivosSelecionados[idx];
+        const $frame = $(this);
+
+        if (file) {
+            estadoInputsPorArquivo[gerarChaveArquivo(file)] = {
+                alt: $frame.find('input[name^="textosAlternativos"]').val() || "",
+                destaque: $frame.find('input[name="fotoDestaque"]').is(":checked")
+            };
+        }
+
+        const frameId = $frame.attr("id");
+        const $zoomFrame = frameId ? $container.find('.kv-zoom-cache [id="' + frameId + '"]') : $();
+
+        framesAnteriores.push({
+            file: file,
+            $frame: $frame.detach(),
+            $zoom: $zoomFrame.length ? $zoomFrame.detach() : null
+        });
+    });
+}
+
+function restaurarFramesAnteriores() {
+    if (!framesAnteriores.length) return;
+
+    const $container = $("#fotos").closest(".file-input");
+    const $thumbsContainer = $container.find(".file-preview-thumbnails");
+    const $zoomCache = $container.find(".kv-zoom-cache");
+    const $primeiraNova = $thumbsContainer.find("> .file-preview-frame:not(.file-preview-initial)").first();
+
+    framesAnteriores.forEach(item => {
+        if ($primeiraNova.length) {
+            item.$frame.insertBefore($primeiraNova);
+        } else {
+            $thumbsContainer.append(item.$frame);
+        }
+
+        if (item.$zoom && $zoomCache.length) {
+            $zoomCache.append(item.$zoom);
+        }
+
+        if (item.file) {
+            const estado = estadoInputsPorArquivo[gerarChaveArquivo(item.file)];
+            if (estado) {
+                item.$frame.find('input[name^="textosAlternativos"]').val(estado.alt);
+                if (estado.destaque) {
+                    item.$frame.find('input[name="fotoDestaque"]').prop("checked", true);
+                }
+            }
+        }
+    });
+
+    framesAnteriores = [];
+}
 
 function sincronizarInputFileList() {
     const dt = new DataTransfer();
@@ -46,16 +112,20 @@ function removerImagemNova(event, btn) {
     const newRowIndex = $novasLinhas.index($linhaAtual);
 
     if (newRowIndex >= 0) {
+        const removedFile = arquivosSelecionados[newRowIndex];
+        if (removedFile) {
+            delete estadoInputsPorArquivo[gerarChaveArquivo(removedFile)];
+        }
         arquivosSelecionados.splice(newRowIndex, 1);
     }
-
-    sincronizarInputFileList();
 
     const frameId = $linhaAtual.attr("id");
     $linhaAtual.remove();
     if (frameId) {
         $container.find('.kv-zoom-cache [id="' + frameId + '"]').remove();
     }
+
+    sincronizarInputFileList();
 
     const totalRestante = $container.find(".file-preview-thumbnails > .file-preview-frame").length;
     if (totalRestante === 0) {
@@ -67,6 +137,12 @@ function removerImagemNova(event, btn) {
 const $fotosInput = $("#fotos");
 const isFieldRequired = $fotosInput.prop("required");
 $fotosInput.removeAttr("required");
+
+// Antes do Krajee limpar o preview no change nativo, guarda os frames e valores já carregados
+$fotosInput[0].addEventListener("change", function () {
+    if (ignorarProximoChange) return;
+    capturarEstadoEFramesAnteriores();
+}, true);
 
 $fotosInput.fileinput({
     theme: "explorer-fa4",
@@ -186,7 +262,7 @@ $fotosInput.fileinput({
 
     novosArquivos.forEach(novo => {
         const jaExiste = arquivosSelecionados.some(
-            existente => existente.name === novo.name && existente.size === novo.size
+            existente => gerarChaveArquivo(existente) === gerarChaveArquivo(novo)
         );
         if (!jaExiste) {
             arquivosSelecionados.push(novo);
@@ -194,9 +270,11 @@ $fotosInput.fileinput({
     });
 
     sincronizarInputFileList();
-}).on("fileloaded", function (event, file, previewId, fileId) {
+}).on("fileloaded", function (event, file, previewId) {
+    restaurarFramesAnteriores();
+
     const $frame = $('div[id="' + previewId + '"]');
-    const novoId = 'nova-' + fileId;
+    const novoId = 'nova-' + file.size + '_' + file.name;
 
     $frame.find('input[name="fotoDestaque"]')
         .attr('id', novoId)
@@ -208,6 +286,8 @@ $fotosInput.fileinput({
     return !confirm("Tem certeza que deseja excluir a imagem?");
 }).on("fileclear", function () {
     arquivosSelecionados = [];
+    estadoInputsPorArquivo = {};
+    framesAnteriores = [];
 });
 
 // ============================================================================
@@ -306,6 +386,8 @@ $(document).ready(function () {
                 $('#descricao').val(tinymce.get('descricao').getContent());
             }
         @endif
+
+        sincronizarInputFileList();
 
         var formData = new FormData(form[0]);
         var btnSubmitter = (e.originalEvent && e.originalEvent.submitter) ? e.originalEvent.submitter : document.getElementById('btnEnviaForm');
@@ -433,192 +515,119 @@ $(document).ready(function () {
         @endforeach
     @endif
 
-    // --- Vídeos ---
-    var btnAdicionarVideo = $('#btnAdicionarVideo');
-    var inputUrlVideo = $('#urlVideo');
-    btnAdicionarVideo.click(function () {
-        inputUrlVideo.removeClass('is-invalid');
-        inputUrlVideo.closest('div').find('.invalid-feedback').remove();
-        $('label[for="urlVideo"] .sr-error-msg').remove();
+    // --- Vídeos, Arquivos e Manuais ---
+    function configurarListaLinks(cfg) {
+        var $btnAdicionar = $(cfg.btnSelector);
+        var $inputUrl = $(cfg.inputSelector);
 
-        var urlVideo = inputUrlVideo.val().trim();
-        if (urlVideo.length !== 0) {
-            if (isUrlValid(urlVideo)) {
-                $('#videos').find('#avisoListaVazia-videos').remove();
+        $btnAdicionar.click(function () {
+            $inputUrl.removeClass('is-invalid');
+            $inputUrl.closest('div').find('.invalid-feedback').remove();
+            $('label[for="' + cfg.inputId + '"] .sr-error-msg').remove();
 
-                var safeUrlVideo = escapeHtmlAttr(urlVideo);
-                $("#videos").append(
-                    '<li class="list-group-item">' +
-                    '<div class="card">' +
-                    '<div class="card-body">' +
-                    '<a href="' + safeUrlVideo + '" class="col-md-10">' +
-                    '<span class="sr-only">Endereço do vídeo: </span>' + safeUrlVideo + '</a>' +
-                    '<button type="button" aria-label="Remover vídeo" class="btn-remover-video btn btn-danger">' +
-                    '<i class="fa fa-trash" aria-hidden="true"></i>' +
-                    '</button>' +
-                    '<input name="videos[' + contadorUrls + '][url]" class="form-control" type="hidden" value="' + safeUrlVideo + '"/>' +
-                    '</div>' +
-                    '</div>' +
-                    '</li>'
-                );
-                contadorUrls++;
-                inputUrlVideo.val('');
-                $("#status-adicao-links").text("Link para o vídeo foi adicionado");
+            var url = $inputUrl.val().trim();
+            if (url.length !== 0) {
+                if (isUrlValid(url)) {
+                    $(cfg.listSelector).find('#avisoListaVazia-' + cfg.arrayName).remove();
+
+                    var safeUrl = escapeHtmlAttr(url);
+                    var hiddenUrlInput = '<input name="' + cfg.arrayName + '[' + contadorUrls + '][url]" class="' + cfg.hiddenInputClass + '" type="hidden" value="' + safeUrl + '"/>';
+                    var camposExtras = '';
+                    @if($isAdmin)
+                    if (cfg.suportaCamposExtras && temCamposExtrasAnexo) {
+                        camposExtras = buildAnexoAdminFields(cfg.tipo, cfg.arrayName, contadorUrls, cfg.tipo);
+                    }
+                    @endif
+
+                    $(cfg.listSelector).append(
+                        '<li class="list-group-item">' +
+                        '<div class="card">' +
+                        '<div class="card-body">' +
+                        '<a ' + (cfg.linkBeforeHref ? 'href="' + safeUrl + '" class="' + cfg.linkClass + '"' : 'class="' + cfg.linkClass + '" href="' + safeUrl + '"') + '>' +
+                        '<span class="sr-only">Endereço do ' + cfg.tipo + ': </span>' + safeUrl + '</a>' +
+                        '<button type="button" aria-label="Remover ' + cfg.tipo + '" class="btn-remover-' + cfg.tipo + ' btn btn-danger">' +
+                        '<i class="fa fa-trash" aria-hidden="true"></i>' +
+                        '</button>' +
+                        hiddenUrlInput +
+                        camposExtras +
+                        '</div>' +
+                        '</div>' +
+                        '</li>'
+                    );
+
+                    $("#status-adicao-links").text("Link para o " + cfg.tipo + " foi adicionado");
+                    if (cfg.suportaCamposExtras && temCamposExtrasAnexo) {
+                        $("#nome-" + cfg.tipo + "-" + contadorUrls).focus();
+                    }
+                    $inputUrl.val('');
+                    contadorUrls++;
+                } else {
+                    $inputUrl.addClass("is-invalid");
+                    $inputUrl.closest('div').append('<span class="invalid-feedback"><strong>Informe uma URL válida</strong></span>');
+                    $inputUrl.focus();
+                    $('label[for="' + cfg.inputId + '"]').append('<span class="sr-error-msg sr-only"><strong>Informe uma URL válida</strong></span>');
+                }
             } else {
-                inputUrlVideo.addClass("is-invalid");
-                inputUrlVideo.closest('div').append('<span class="invalid-feedback"><strong>Informe uma URL válida</strong></span>');
-                inputUrlVideo.focus();
-                $('label[for="urlVideo"]').append('<span class="sr-error-msg sr-only"><strong>Informe uma URL válida</strong></span>');
+                $inputUrl.addClass("is-invalid");
+                $inputUrl.closest('div').append('<span class="invalid-feedback"><strong>Informe uma URL antes de associar ' + cfg.artigoTipo + ' ao recurso</strong></span>');
+                $inputUrl.focus();
+                $('label[for="' + cfg.inputId + '"]').append('<span class="sr-error-msg sr-only"><strong>Informe uma URL antes de associar ' + cfg.artigoTipo + ' ao recurso</strong></span>');
             }
-        } else {
-            inputUrlVideo.addClass("is-invalid");
-            inputUrlVideo.closest('div').append('<span class="invalid-feedback"><strong>Informe uma URL antes de associar um vídeo ao recurso</strong></span>');
-            inputUrlVideo.focus();
-            $('label[for="urlVideo"]').append('<span class="sr-error-msg sr-only"><strong>Informe uma URL antes de associar um vídeo ao recurso</strong></span>');
-        }
-    });
+        });
 
-    $('#divVideos').on('click', '.btn-remover-video', function (evento) {
-        evento.preventDefault();
-        $(this).closest('li').remove();
+        $(cfg.wrapperSelector).on('click', '.btn-remover-' + cfg.tipo, function (evento) {
+            evento.preventDefault();
+            $(this).closest('li').remove();
 
-        if ($('#videos li').length === 0) {
-            $("#videos").append('<li id="avisoListaVazia-videos" class="list-group-item">Não serão adicionados vídeos</li>');
-        }
-    });
-
-    // --- Arquivos ---
-    var btnAdicionarArquivo = $('#btnAdicionarArquivo');
-    var inputUrlArquivo = $('#urlArquivo');
-    btnAdicionarArquivo.click(function () {
-        inputUrlArquivo.removeClass('is-invalid');
-        inputUrlArquivo.closest('div').find('.invalid-feedback').remove();
-        $('label[for="urlArquivo"] .sr-error-msg').remove();
-
-        var urlArquivo = inputUrlArquivo.val().trim();
-        if (urlArquivo.length !== 0) {
-            if (isUrlValid(urlArquivo)) {
-                $('#arquivos').find('#avisoListaVazia-arquivos').remove();
-
-                var safeUrlArquivo = escapeHtmlAttr(urlArquivo);
-                var hiddenUrlInput = '<input name="arquivos[' + contadorUrls + '][url]" class="form-control mt-2" type="hidden" value="' + safeUrlArquivo + '"/>';
-                var camposExtrasArquivo = '';
-                @if($isAdmin)
-                if (temCamposExtrasAnexo) {
-                    camposExtrasArquivo = buildAnexoAdminFields('arquivo', 'arquivos', contadorUrls, 'arquivo');
-                }
-                @endif
-
-                $("#arquivos").append(
-                    '<li class="list-group-item">' +
-                    '<div class="card">' +
-                    '<div class="card-body">' +
-                    '<a class="col-md-10 mx-4" href="' + safeUrlArquivo + '">' +
-                    '<span class="sr-only">Endereço do arquivo: </span>' + safeUrlArquivo + '</a>' +
-                    '<button type="button" aria-label="Remover arquivo" class="btn-remover-arquivo btn btn-danger">' +
-                    '<i class="fa fa-trash" aria-hidden="true"></i>' +
-                    '</button>' +
-                    hiddenUrlInput +
-                    camposExtrasArquivo +
-                    '</div>' +
-                    '</div>' +
-                    '</li>'
-                );
-
-                $("#status-adicao-links").text("Link para o arquivo foi adicionado");
-                if (temCamposExtrasAnexo) {
-                    $("#nome-arquivo-" + contadorUrls).focus();
-                }
-                inputUrlArquivo.val('');
-                contadorUrls++;
-            } else {
-                inputUrlArquivo.addClass("is-invalid");
-                inputUrlArquivo.closest('div').append('<span class="invalid-feedback"><strong>Informe uma URL válida</strong></span>');
-                inputUrlArquivo.focus();
-                $('label[for="urlArquivo"]').append('<span class="sr-error-msg sr-only"><strong>Informe uma URL válida</strong></span>');
+            if ($(cfg.listSelector + ' li').length === 0) {
+                $(cfg.listSelector).append('<li id="avisoListaVazia-' + cfg.arrayName + '" class="list-group-item">Não serão adicionados ' + cfg.arrayName + '</li>');
             }
-        } else {
-            inputUrlArquivo.addClass("is-invalid");
-            inputUrlArquivo.closest('div').append('<span class="invalid-feedback"><strong>Informe uma URL antes de associar um arquivo ao recurso</strong></span>');
-            inputUrlArquivo.focus();
-            $('label[for="urlArquivo"]').append('<span class="sr-error-msg sr-only"><strong>Informe uma URL antes de associar um arquivo ao recurso</strong></span>');
-        }
+        });
+    }
+
+    configurarListaLinks({
+        tipo: 'video',
+        artigoTipo: 'um vídeo',
+        arrayName: 'videos',
+        wrapperSelector: '#divVideos',
+        listSelector: '#videos',
+        btnSelector: '#btnAdicionarVideo',
+        inputSelector: '#urlVideo',
+        inputId: 'urlVideo',
+        linkClass: 'col-md-10',
+        linkBeforeHref: true,
+        hiddenInputClass: 'form-control',
+        suportaCamposExtras: false
     });
 
-    $('#divArquivos').on('click', '.btn-remover-arquivo', function (evento) {
-        evento.preventDefault();
-        $(this).closest('li').remove();
-
-        if ($('#arquivos li').length === 0) {
-            $("#arquivos").append('<li id="avisoListaVazia-arquivos" class="list-group-item">Não serão adicionados arquivos</li>');
-        }
+    configurarListaLinks({
+        tipo: 'arquivo',
+        artigoTipo: 'um arquivo',
+        arrayName: 'arquivos',
+        wrapperSelector: '#divArquivos',
+        listSelector: '#arquivos',
+        btnSelector: '#btnAdicionarArquivo',
+        inputSelector: '#urlArquivo',
+        inputId: 'urlArquivo',
+        linkClass: 'col-md-10 mx-4',
+        linkBeforeHref: false,
+        hiddenInputClass: 'form-control mt-2',
+        suportaCamposExtras: true
     });
 
-    // --- Manuais ---
-    var btnAdicionarManual = $('#btnAdicionarManual');
-    var inputUrlManual = $('#urlManual');
-    btnAdicionarManual.click(function () {
-        inputUrlManual.removeClass('is-invalid');
-        inputUrlManual.closest('div').find('.invalid-feedback').remove();
-        $('label[for="urlManual"] .sr-error-msg').remove();
-
-        var urlManual = inputUrlManual.val().trim();
-        if (urlManual.length !== 0) {
-            if (isUrlValid(urlManual)) {
-                $('#manuais').find('#avisoListaVazia-manuais').remove();
-
-                var safeUrlManual = escapeHtmlAttr(urlManual);
-                var hiddenUrlInput = '<input name="manuais[' + contadorUrls + '][url]" class="form-control mt-2" type="hidden" value="' + safeUrlManual + '"/>';
-                var camposExtrasManual = '';
-                @if($isAdmin)
-                if (temCamposExtrasAnexo) {
-                    camposExtrasManual = buildAnexoAdminFields('manual', 'manuais', contadorUrls, 'manual');
-                }
-                @endif
-
-                $("#manuais").append(
-                    '<li class="list-group-item">' +
-                    '<div class="card">' +
-                    '<div class="card-body">' +
-                    '<a class="col-md-10 mx-4" href="' + safeUrlManual + '">' +
-                    '<span class="sr-only">Endereço do manual: </span>' + safeUrlManual + '</a>' +
-                    '<button type="button" aria-label="Remover manual" class="btn-remover-manual btn btn-danger">' +
-                    '<i class="fa fa-trash" aria-hidden="true"></i>' +
-                    '</button>' +
-                    hiddenUrlInput +
-                    camposExtrasManual +
-                    '</div>' +
-                    '</div>' +
-                    '</li>'
-                );
-
-                $("#status-adicao-links").text("Link para o manual foi adicionado");
-                if (temCamposExtrasAnexo) {
-                    $("#nome-manual-" + contadorUrls).focus();
-                }
-                inputUrlManual.val('');
-                contadorUrls++;
-            } else {
-                inputUrlManual.addClass("is-invalid");
-                inputUrlManual.closest('div').append('<span class="invalid-feedback"><strong>Informe uma URL válida</strong></span>');
-                inputUrlManual.focus();
-                $('label[for="urlManual"]').append('<span class="sr-error-msg sr-only"><strong>Informe uma URL válida</strong></span>');
-            }
-        } else {
-            inputUrlManual.addClass("is-invalid");
-            inputUrlManual.closest('div').append('<span class="invalid-feedback"><strong>Informe uma URL antes de associar um manual ao recurso</strong></span>');
-            inputUrlManual.focus();
-            $('label[for="urlManual"]').append('<span class="sr-error-msg sr-only"><strong>Informe uma URL antes de associar um manual ao recurso</strong></span>');
-        }
-    });
-
-    $('#divManuais').on('click', '.btn-remover-manual', function (evento) {
-        evento.preventDefault();
-        $(this).closest('li').remove();
-
-        if ($('#manuais li').length === 0) {
-            $("#manuais").append('<li id="avisoListaVazia-manuais" class="list-group-item">Não serão adicionados manuais</li>');
-        }
+    configurarListaLinks({
+        tipo: 'manual',
+        artigoTipo: 'um manual',
+        arrayName: 'manuais',
+        wrapperSelector: '#divManuais',
+        listSelector: '#manuais',
+        btnSelector: '#btnAdicionarManual',
+        inputSelector: '#urlManual',
+        inputId: 'urlManual',
+        linkClass: 'col-md-10 mx-4',
+        linkBeforeHref: false,
+        hiddenInputClass: 'form-control mt-2',
+        suportaCamposExtras: true
     });
 
     // --- Tags ---
